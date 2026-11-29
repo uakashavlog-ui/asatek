@@ -194,6 +194,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [trackingPrefillPhone, setTrackingPrefillPhone] = useState<string>('');
 
   const [session, setSession] = useState<Session | null>(null);
+  const [isAdminUser, setIsAdminUser] = useState<boolean>(false);
   const [authLoading, setAuthLoading] = useState<boolean>(() => Boolean(supabase));
 
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => loadLocalSiteSettings());
@@ -212,15 +213,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return initial.startsWith('admin-') && initial !== 'admin-login' ? initial : 'admin-dashboard';
   });
 
-  const isAdminAuthenticated = Boolean(session);
+  const isAdminAuthenticated = Boolean(session && isAdminUser);
   const hasSessionRef = React.useRef<boolean>(isAdminAuthenticated);
   hasSessionRef.current = isAdminAuthenticated;
 
-  // Hydrate Supabase Auth session & keep it in sync across refreshes
+  // Restore the Supabase session. Authorization is verified separately against
+  // the server-side admin allowlist; a valid login alone is not admin access.
   useEffect(() => {
     if (!supabase) {
       setSession(null);
-      setAuthLoading(false);
       return;
     }
 
@@ -229,24 +230,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     void supabase.auth
       .getSession()
       .then(({ data }) => {
-        if (!mounted) return;
-        const activeSession = data.session ?? null;
-        setSession(activeSession);
-        hasSessionRef.current = Boolean(activeSession);
-        setAuthLoading(false);
+        if (mounted) setSession(data.session ?? null);
       })
       .catch(() => {
-        if (!mounted) return;
-        setSession(null);
-        hasSessionRef.current = false;
-        setAuthLoading(false);
+        if (mounted) setSession(null);
       });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!mounted) return;
-      setSession(nextSession ?? null);
-      hasSessionRef.current = Boolean(nextSession);
-      setAuthLoading(false);
+      if (mounted) setSession(nextSession ?? null);
     });
 
     return () => {
@@ -254,6 +245,40 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       authListener.subscription.unsubscribe();
     };
   }, []);
+
+  // Verify that the signed-in user is explicitly present in order_admins.
+  useEffect(() => {
+    let active = true;
+
+    if (!supabase || !session) {
+      setIsAdminUser(false);
+      setAuthLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setAuthLoading(true);
+    void supabase
+      .from('order_admins')
+      .select('user_id')
+      .eq('user_id', session.user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        setIsAdminUser(!error && Boolean(data));
+        setAuthLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setIsAdminUser(false);
+        setAuthLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [session]);
 
   // Enforce /admin/* protection whenever auth finishes loading or route changes
   useEffect(() => {
@@ -606,7 +631,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return { error: 'Invalid email or password' };
     }
 
+    // Do not trust the authenticated role by itself: verify explicit admin membership.
+    const { data: membership, error: membershipError } = await supabase
+      .from('order_admins')
+      .select('user_id')
+      .eq('user_id', data.session.user.id)
+      .maybeSingle();
+
+    if (membershipError || !membership) {
+      await supabase.auth.signOut();
+      setSession(null);
+      setIsAdminUser(false);
+      hasSessionRef.current = false;
+      return { error: 'This account is not authorized to access the administrator portal.' };
+    }
+
     setSession(data.session);
+    setIsAdminUser(true);
+    setAuthLoading(false);
     hasSessionRef.current = true;
     return { error: null };
   };
@@ -620,6 +662,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     }
     setSession(null);
+    setIsAdminUser(false);
     hasSessionRef.current = false;
     setPostLoginRoute('admin-dashboard');
     setRoute('admin-login');
