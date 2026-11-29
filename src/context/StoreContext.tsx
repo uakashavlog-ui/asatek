@@ -233,14 +233,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       .then(({ data }) => {
         if (!mounted) return;
         const restoredSession = data.session ?? null;
-        authUserIdRef.current = restoredSession?.user.id ?? null;
-        setAuthLoading(true);
+        const restoredUserId = restoredSession?.user.id ?? null;
+        if (restoredUserId !== authUserIdRef.current) setAuthLoading(true);
+        authUserIdRef.current = restoredUserId;
         setSession(restoredSession);
       })
       .catch(() => {
         if (!mounted) return;
+        if (authUserIdRef.current !== null) setAuthLoading(true);
         authUserIdRef.current = null;
-        setAuthLoading(true);
         setSession(null);
       });
 
