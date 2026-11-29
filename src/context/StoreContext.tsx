@@ -194,6 +194,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [trackingPrefillPhone, setTrackingPrefillPhone] = useState<string>('');
 
   const [session, setSession] = useState<Session | null>(null);
+  const authUserIdRef = React.useRef<string | null>(null);
   const [isAdminUser, setIsAdminUser] = useState<boolean>(false);
   const [authLoading, setAuthLoading] = useState<boolean>(() => Boolean(supabase));
 
@@ -231,18 +232,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       .getSession()
       .then(({ data }) => {
         if (!mounted) return;
+        const restoredSession = data.session ?? null;
+        authUserIdRef.current = restoredSession?.user.id ?? null;
         setAuthLoading(true);
-        setSession(data.session ?? null);
+        setSession(restoredSession);
       })
       .catch(() => {
         if (!mounted) return;
+        authUserIdRef.current = null;
         setAuthLoading(true);
         setSession(null);
       });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return;
-      setAuthLoading(true);
+      const nextUserId = nextSession?.user.id ?? null;
+      if (nextUserId !== authUserIdRef.current) {
+        authUserIdRef.current = nextUserId;
+        setAuthLoading(true);
+      }
       setSession(nextSession ?? null);
     });
 
@@ -284,7 +292,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       active = false;
     };
-  }, [isAdminAuthenticated]);
+  }, [session?.user.id]);
 
   // Enforce /admin/* protection whenever auth finishes loading or route changes
   useEffect(() => {
@@ -628,12 +636,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       };
     }
 
+    setAuthLoading(true);
     const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
     });
 
     if (error || !data.session) {
+      setAuthLoading(false);
       return { error: 'Invalid email or password' };
     }
 
