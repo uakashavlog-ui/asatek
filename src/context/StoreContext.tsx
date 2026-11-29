@@ -230,14 +230,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     void supabase.auth
       .getSession()
       .then(({ data }) => {
-        if (mounted) setSession(data.session ?? null);
+        if (!mounted) return;
+        setAuthLoading(true);
+        setSession(data.session ?? null);
       })
       .catch(() => {
-        if (mounted) setSession(null);
+        if (!mounted) return;
+        setAuthLoading(true);
+        setSession(null);
       });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (mounted) setSession(nextSession ?? null);
+      if (!mounted) return;
+      setAuthLoading(true);
+      setSession(nextSession ?? null);
     });
 
     return () => {
@@ -278,7 +284,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       active = false;
     };
-  }, [session]);
+  }, [isAdminAuthenticated]);
 
   // Enforce /admin/* protection whenever auth finishes loading or route changes
   useEffect(() => {
@@ -353,7 +359,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Admin-only order hydration and Supabase Realtime subscription for live Pending order alerts.
   useEffect(() => {
     const client = supabase;
-    if (!client || !session) {
+    if (!client || !isAdminAuthenticated) {
       ordersHydratedRef.current = false;
       knownOrderIdsRef.current = new Set();
       acknowledgedAlertIdsRef.current = new Set();
