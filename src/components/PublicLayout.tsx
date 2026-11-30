@@ -167,7 +167,7 @@ export const PublicLayout: React.FC<{ children: React.ReactNode }> = ({ children
         )}
       </header>
 
-      <main className="w-full pt-20 flex-1 bg-surface">{children}</main>
+      <main className="w-full pt-20 flex-1 bg-surface"><div key={route} className="asatek-route-enter">{children}</div></main>
 
       {/* 4-Column White Architectural Footer matching Stitch screens */}
       <footer className="bg-surface-container-lowest border-t border-surface-container-high mt-12 no-print">
