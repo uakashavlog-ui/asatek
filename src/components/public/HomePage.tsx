@@ -28,6 +28,9 @@ export const HomePage: React.FC = () => {
     category: ProductCategory;
     desc: string;
     cta: string;
+    image: string;
+    imageAlt: string;
+  }[] = [
   }[] = [
     {
       code: '01 / REGULATION',
@@ -36,6 +39,8 @@ export const HomePage: React.FC = () => {
       category: 'Solar Charge Controllers',
       desc: 'PWM and high-efficiency MPPT models featuring physical analog ammeters and digital voltage telemetry.',
       cta: 'Explore Regulators',
+      image: products.find((p) => p.category === 'Solar Charge Controllers')?.images[0] || 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=900&q=85',
+      imageAlt: 'Solar charge controller and solar power equipment',
     },
     {
       code: '02 / CONVERSION',
@@ -44,6 +49,8 @@ export const HomePage: React.FC = () => {
       category: 'UPS / Inverters',
       desc: 'Copper-wound toroidal and ferrite core power solutions engineered for continuous load-shedding cycles.',
       cta: 'Explore Inverters',
+      image: products.find((p) => p.category === 'UPS / Inverters')?.images[0] || 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=900&q=85',
+      imageAlt: 'Power conversion and inverter equipment',
     },
     {
       code: '03 / CHARGING',
@@ -52,6 +59,8 @@ export const HomePage: React.FC = () => {
       category: 'Battery Chargers',
       desc: 'Multi-stage automatic float and desulfation chargers designed for tubular, lead-acid, and AGM banks.',
       cta: 'Explore Chargers',
+      image: products.find((p) => p.category === 'Battery Chargers')?.images[0] || 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=900&q=85',
+      imageAlt: 'Industrial battery charging equipment',
     },
     {
       code: '04 / COMPONENTS',
@@ -60,18 +69,20 @@ export const HomePage: React.FC = () => {
       category: 'Parts & Accessories',
       desc: 'OEM panel meters, high-RPM dual-bearing fans, pure copper busbars, and high-amp blocking diodes.',
       cta: 'Explore Catalog',
+      image: products.find((p) => p.category === 'Parts & Accessories')?.images[0] || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=85',
+      imageAlt: 'Electronic components and power accessories',
     },
   ];
 
   return (
-    <div className="flex flex-col w-full">
+    <div className="asatek-home flex flex-col w-full">
       {/* Top Technical Hero Section matching Stitch code_a4b54438.html */}
-      <section className="relative w-full bg-surface-container-lowest overflow-hidden border-b border-surface-container">
+      <section className="asatek-hero relative w-full bg-surface-container-lowest overflow-hidden border-b border-surface-container">
         <div className="absolute inset-0 pointer-events-none opacity-35 bg-[radial-gradient(#926e69_1px,transparent_1px)] [background-size:24px_24px]" />
         <div className="max-w-[1280px] mx-auto px-4 lg:px-8 py-10 lg:py-16 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* Left Column: Value Prop & CTAs */}
-            <div className="lg:col-span-7 flex flex-col gap-4">
+            <div className="asatek-hero-copy lg:col-span-7 flex flex-col gap-4">
               <div className="inline-flex items-center gap-2 self-start px-3 py-1 rounded bg-surface-container text-primary font-spec-code text-xs font-semibold">
                 <span>{t.heroBadge}</span>
               </div>
@@ -128,7 +139,7 @@ export const HomePage: React.FC = () => {
             </div>
 
             {/* Right Column: Industrial Visual Showcase */}
-            <div className="lg:col-span-5 relative">
+            <div className="asatek-hero-visual lg:col-span-5 relative">
               <div className="relative bg-surface-container-low rounded-xl p-5 shadow-md border border-surface-container">
                 <div className="w-full h-72 rounded-lg overflow-hidden bg-surface-container-lowest relative flex items-center justify-center">
                   <SafeImage
@@ -220,9 +231,20 @@ export const HomePage: React.FC = () => {
                 key={cat.code}
                 type="button"
                 onClick={() => navigate('products', { category: cat.category })}
-                className="group text-left bg-surface-container-lowest hover:bg-surface-container-low rounded-xl p-6 border border-surface-container shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+                className="asatek-category-card group text-left bg-surface-container-lowest hover:bg-surface-container-low rounded-xl p-4 border border-surface-container shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div>
+                  <div className="asatek-category-image relative h-40 sm:h-44 rounded-lg overflow-hidden bg-surface-container mb-5">
+                    <SafeImage
+                      src={cat.image}
+                      alt={cat.imageAlt}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                      placeholderIcon={cat.icon}
+                      placeholderLabel={cat.title}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
+                    <span className="absolute bottom-3 left-3 rounded-md bg-white/95 px-2.5 py-1 text-[10px] font-bold tracking-wider text-primary shadow-sm">{cat.code}</span>
+                  </div>
                   <div className="w-12 h-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-4 group-hover:bg-primary group-hover:text-on-primary transition-colors">
                     <span className="material-symbols-outlined text-[26px]">{cat.icon}</span>
                   </div>
